@@ -1,12 +1,8 @@
-from typing import Optional
-
 import customtkinter as ctk
-
 from dirigo.main import Dirigo
-from dirigo.sw_interfaces import Display
-from dirigo.sw_interfaces.display import get_available_color_vector_names
-from dirigo.plugins.processors import RollingAverageProcessor
 from dirigo.plugins.displays import DisplayChannel, FrameDisplay, Gamma
+from dirigo.plugins.processors import RollingAverageProcessor
+from dirigo.sw_interfaces.display import get_available_color_vector_names
 
 
 class ChannelFrame(ctk.CTkFrame):
@@ -22,11 +18,11 @@ class ChannelFrame(ctk.CTkFrame):
         """Constructs a frame with channel display properties."""
         super().__init__(parent, corner_radius=10, fg_color="transparent")
         self.index = channel_index
-        self._display_channel: Optional[DisplayChannel] = None # A display channel object is linked to this later
+        self._display_channel: DisplayChannel | None = None # A display channel object is linked to this later
 
         # Slider limits -- set up a dummy acquisition/processor to return data range min/max 
         acq = dirigo.make("acquisition", "raster_frame")
-        proc = dirigo.make("processor", "raster_frame", upstream=acq, autostart=False)
+        proc = dirigo.make("processor", "raster_frame", upstream=acq)
         self.slider_min = proc.data_range.min
         self.slider_max = proc.data_range.max
 
@@ -225,8 +221,8 @@ class DisplayControl(ctk.CTkFrame):
         #super().__init__(parent, fg_color="transparent")
         super().__init__(parent)
         self.dirigo = dirigo
-        self._averager: Optional[RollingAverageProcessor] = None
-        self._display_worker: Optional[FrameDisplay] = None
+        self._averager: RollingAverageProcessor | None = None
+        self._display_worker: FrameDisplay | None = None
 
         # Make title label
         title_label = ctk.CTkLabel(self, text=title, font=ctk.CTkFont(size=16, weight="bold"))

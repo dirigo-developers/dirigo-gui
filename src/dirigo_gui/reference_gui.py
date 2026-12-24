@@ -1,27 +1,26 @@
-import queue 
-from pathlib import Path
-import toml
+import queue
 import warnings
-from typing import Optional
+from pathlib import Path
 
-from platformdirs import user_config_dir
 import customtkinter as ctk
-
-from dirigo.main import Dirigo
+import toml
 from dirigo.components.hardware import NotConfiguredError
-from dirigo.sw_interfaces import Acquisition, Processor, Display
+from dirigo.main import Dirigo
+from dirigo.sw_interfaces import Acquisition, Display, Processor
+from platformdirs import user_config_dir
 
-from dirigo_gui.widgets.image_display import LiveViewer
-from dirigo_gui.components.detector_control import DetectorSetControl
-from dirigo_gui.components.laser_control import LaserControl
-from dirigo_gui.components.display_control import DisplayControl
-from dirigo_gui.components.writer_control import WriterControl
 from dirigo_gui.components.acquisition_control import (
-    AcquisitionControl, FrameSpecificationControl, TimingIndicator,
-    StackSpecificationControl
+    AcquisitionControl,
+    FrameSpecificationControl,
+    StackSpecificationControl,
+    TimingIndicator,
 )
+from dirigo_gui.components.detector_control import DetectorSetControl
+from dirigo_gui.components.display_control import DisplayControl
+from dirigo_gui.components.laser_control import LaserControl
 from dirigo_gui.components.stage_control import StageControl
-
+from dirigo_gui.components.writer_control import WriterControl
+from dirigo_gui.widgets.image_display import LiveViewer
 
 
 class LeftPanel(ctk.CTkFrame):
@@ -65,13 +64,19 @@ class RightPanel(ctk.CTkFrame):
 
         self._toggle_theme_callback = toggle_theme_callback
 
-        if controller.hw.detectors:
-            self.detector_control = DetectorSetControl(self, controller.hw.detectors)
+        try:
+            detectors = controller.hw.detectors
+            self.detector_control = DetectorSetControl(self, detectors)
             self.detector_control.pack(padx=10, pady=10, fill="x")
+        except NotConfiguredError:
+            pass
 
-        if controller.hw.beam_attenuator:
-            self.laser_control = LaserControl(self, controller.hw.beam_attenuator)
+        try:
+            beam_attenuator = controller.hw.beam_attenuator
+            self.laser_control = LaserControl(self, beam_attenuator)
             self.laser_control.pack(padx=10, pady=10, fill="x")
+        except NotConfiguredError:
+            pass           
         
         self.display_control = DisplayControl(self, controller)
         self.display_control.pack(padx=10, pady=10, fill="x")
@@ -89,9 +94,9 @@ class ReferenceGUI(ctk.CTk):
 
         self.dirigo = dirigo_controller
 
-        self.acquisition: Optional[Acquisition] = None
-        self.processor: Optional[Processor] = None
-        self.display: Optional[Display] = None
+        self.acquisition: Acquisition | None = None
+        self.processor: Processor | None = None
+        self.display: Display | None = None
         self.inbox = queue.Queue() # to receive queued data from Display
 
         self.title("Dirigo Reference GUI")
@@ -217,7 +222,7 @@ class ReferenceGUI(ctk.CTk):
         else:
             self.writer = None
 
-        self.acquisition.start()
+        self.dirigo.start()
 
         # Start polling for acquisition ended, trigger controls update if ended
         self.poll_acquisition_status()
@@ -232,23 +237,7 @@ class ReferenceGUI(ctk.CTk):
             self.after(interval_ms, self.poll_acquisition_status, interval_ms)
 
     def stop_acquisition(self):
-        if self.acquisition is None:
-            raise RuntimeError("Acquisition not initialized")
-        if self.processor is None:
-            raise RuntimeError("Processor not initialized")
-        if self.display is None:
-            raise RuntimeError("Display not initialized")
-        # Send stop to all threads, wait until all complete
-        self.acquisition.stop()
-        self.processor.stop()
-        self.display.stop()         
-
-        self.acquisition.join()
-        self.processor.join()
-        self.display.join()
-        if self.writer is not None:
-            self.writer.stop()
-            self.writer.join()
+        self.dirigo.stop()
         self.acquisition_control.stopped()
 
     def toggle_mode(self):
@@ -294,7 +283,7 @@ class ReferenceGUI(ctk.CTk):
         config_dir = Path(user_config_dir("Dirigo-GUI", "Dirigo"))
         config_dir.mkdir(parents=True, exist_ok=True)
         
-        settings = dict()
+        settings = {}
 
         # Light/Dark mode
         mode = "Dark" if self.right_panel.theme_switch.get() else "Light"
@@ -302,7 +291,7 @@ class ReferenceGUI(ctk.CTk):
 
         # Channel controls
         for channel_frame in self.display_control.channel_frames:
-            channel_settings = dict()
+            channel_settings = {}
             channel_settings["enabled"] = channel_frame.enabled
             channel_settings["color_vector"] = channel_frame.color_vector_var.get() # Cyan, Gray, etc
             channel_settings["display_min"] = channel_frame.min
@@ -311,7 +300,7 @@ class ReferenceGUI(ctk.CTk):
             settings[f"channel_{channel_frame.index}"] = channel_settings
 
         # Other display settings
-        settings[f"gamma"] = self.display_control.gamma.get()
+        settings["gamma"] = self.display_control.gamma.get()
 
         with open(config_dir / "settings.toml", "w") as file:
             toml.dump(settings, file)

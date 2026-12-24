@@ -1,16 +1,16 @@
 from dataclasses import dataclass
-import math
 
 import customtkinter as ctk
 import numpy as np
-
 from dirigo import units
 from dirigo.components.hardware import Hardware
 from dirigo.plugins.acquisitions import (
-    FrameAcquisitionSpec, FrameAcquisition, StackAcquisitionSpec
+    FrameAcquisition,
+    FrameAcquisitionSpec,
+    StackAcquisitionSpec,
 )
-from dirigo_gui.components.common import LabeledEntry
 
+from dirigo_gui.components.common import LabeledEntry
 
 
 class AcquisitionControl(ctk.CTkFrame):
@@ -142,7 +142,7 @@ class AcquisitionControl(ctk.CTkFrame):
 
 
 class FrameSpecificationControl(ctk.CTkFrame):
-    def __init__(self, parent, timing_indicator: 'TimingIndicator', spec_name = "default"):
+    def __init__(self, parent, timing_indicator: 'TimingIndicator', spec_name = "default_spec"):
         super().__init__(parent)
 
         spec: FrameAcquisitionSpec = FrameAcquisition.get_specification(spec_name) # TODO, load from previous session
