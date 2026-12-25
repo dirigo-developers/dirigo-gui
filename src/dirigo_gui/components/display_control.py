@@ -19,6 +19,7 @@ class ChannelFrame(ctk.CTkFrame):
         super().__init__(parent, corner_radius=10, fg_color="transparent")
         self.index = channel_index
         self._display_channel: DisplayChannel | None = None # A display channel object is linked to this later
+        self._display_worker: FrameDisplay | None = None
 
         # Slider limits -- set up a dummy acquisition/processor to return data range min/max 
         acq = dirigo.make("acquisition", "raster_frame")
@@ -105,26 +106,30 @@ class ChannelFrame(ctk.CTkFrame):
         )
 
     def update_enabled(self):
-        if self._display_channel:
+        if self._display_channel and self._display_worker:
             self._display_channel.enabled = self.enabled_var.get()
+            self._display_worker.apply_settings()
 
     def update_color_vector(self, new_vector: str):
-        if self._display_channel:
+        if self._display_channel and self._display_worker:
             self._display_channel.color_vector_name = new_vector
+            self._display_worker.apply_settings()
 
     def update_min_entry(self, value):
         """Update the min entry box and display_min property."""
         self.min_entry.delete(0, ctk.END)
         self.min_entry.insert(0, str(int(value)))
-        if self._display_channel: # only updates if a display channel has been associated with this frame
+        if self._display_channel and self._display_worker: # only updates if a display channel has been associated with this frame
             self._display_channel.display_min = int(value)
+            self._display_worker.apply_settings()
 
     def update_max_entry(self, value):
         """Update the max entry box and display_min property."""
         self.max_entry.delete(0, ctk.END)
         self.max_entry.insert(0, str(int(value)))
-        if self._display_channel: # only updates if a display channel has been associated with this frame
+        if self._display_channel and self._display_worker: # only updates if a display channel has been associated with this frame
             self._display_channel.display_max = int(value)
+            self._display_worker.apply_settings()
 
     def update_min_slider(self):
         """Update the min slider when the entry box value changes."""
@@ -133,8 +138,9 @@ class ChannelFrame(ctk.CTkFrame):
             self.min_slider.set(value)
             self.min_entry.delete(0, ctk.END)
             self.min_entry.insert(0, str(value))  # Update entry with clamped value
-            if self._display_channel:
+            if self._display_channel and self._display_worker:
                 self._display_channel.display_min = value
+                self._display_worker.apply_settings()
         except ValueError:
             # If invalid input, restore the slider's current value
             self.min_entry.delete(0, ctk.END)
@@ -147,8 +153,9 @@ class ChannelFrame(ctk.CTkFrame):
             self.max_slider.set(value)
             self.max_entry.delete(0, ctk.END)
             self.max_entry.insert(0, str(value))  # Update entry with clamped value
-            if self._display_channel:
+            if self._display_channel and self._display_worker:
                 self._display_channel.display_max = value
+                self._display_worker.apply_settings()
         except ValueError:
             # If invalid input, restore the slider's current value
             self.max_entry.delete(0, ctk.END)
@@ -169,7 +176,7 @@ class ChannelFrame(ctk.CTkFrame):
     @enabled.setter
     def enabled(self, new_state: bool):
         if not isinstance(new_state, bool):
-            raise ValueError("`enabled` must be set with a boolean value")
+            raise TypeError("`enabled` must be set with a boolean value")
         self.enabled_var.set(new_state)
     
     @property
@@ -179,7 +186,7 @@ class ChannelFrame(ctk.CTkFrame):
     @color_vector_name.setter
     def color_vector_name(self, new_color_vector_name: str):
         if not isinstance(new_color_vector_name, str):
-            raise ValueError("`color_vector_name` must be set with a string value")
+            raise TypeError("`color_vector_name` must be set with a string value")
         if new_color_vector_name.lower() not in get_available_color_vector_names():
             raise ValueError(f"Invalid ColorVector name: {new_color_vector_name}")
         self.color_vector_var.set(new_color_vector_name)
@@ -266,15 +273,17 @@ class DisplayControl(ctk.CTkFrame):
     def update_gamma(self):
         if self._display_worker:
             try:
-                new_gamma = float(self.gamma.get())
-                self._display_worker._transfer_function = Gamma(gamma=new_gamma)
+                new_gamma = self.gamma.get()
+                self._display_worker._transfer_function = Gamma(gamma=float(new_gamma))
                 self._display_worker._update_tf_lut()
-            except:
-                pass
+            except ValueError:
+                print(f"Invalid gamma setting, {new_gamma}")
+            
             self.gamma.delete(0, ctk.END)
             valid_gamma = self._display_worker._transfer_function.gamma # type: ignore
             self.gamma.insert(0, str(valid_gamma))
-            self._display_worker.update_display()
+            self._display_worker.redraw()
+
         else:
             # If no display worker has been linked, we need to validate the 
             # value here (rather than let worker do it)
@@ -284,30 +293,31 @@ class DisplayControl(ctk.CTkFrame):
                     raise ValueError
                 self.gamma.delete(0, ctk.END)
                 self.gamma.insert(0, str(new_gamma))
-            except:
+            except ValueError:
                 self.gamma.delete(0, ctk.END)
                 self.gamma.insert(0, str(1.0))
 
     def update_average(self):
         if self._averager:
             try:
-                value = int(self.average.get())
-                if not (0 < value < 100):
+                value = self.average.get()
+                if not (0 < int(value) < 100):
                     raise ValueError
-                self._averager.n_frame_average = value
-            except:
-                pass
+                self._averager.n_frame_average = int(value)
+            except ValueError:
+                print(f"Invalid number of frames to average, {value}")
             self.average.delete(0, ctk.END)
             self.average.insert(0, str(self._averager.n_frame_average))
         else:
             # If no averager worker has been linked, we need to validate the value here
             try:
-                value = int(self.average.get())
-                if not (0 < value < 100):
+                value = self.average.get()
+                if not (0 < int(value) < 100):
                     raise ValueError
                 self.average.delete(0, ctk.END)
-                self.average.insert(0, str(value))
-            except:
+                self.average.insert(0, (value))
+            except ValueError:
+                print(f"Invalid number of frames to average, {value}")
                 self.average.delete(0, ctk.END)
                 self.average.insert(0, str(1))
     
@@ -327,6 +337,7 @@ class DisplayControl(ctk.CTkFrame):
 
             if channel.enabled:
                 display_channel = display.display_channels[display_index] # This is an object under the Display worker
+                channel_frame._display_worker = display
 
                 # if digitizer channel is enabled (because the acquisition configured it to be enabled)
                 # then we want to associate display_channel (used by Display worker) with ChannelFrame
@@ -351,6 +362,6 @@ class DisplayControl(ctk.CTkFrame):
 
                 channel_frame._display_channel = None
 
-        # Pass misc Display settings to Display worker
-        display.gamma = float(self.gamma.get())
+        self._display_worker._transfer_function = Gamma(float(self.gamma.get()))
+        self._display_worker.apply_settings()
                

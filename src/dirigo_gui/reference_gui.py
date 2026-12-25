@@ -6,6 +6,7 @@ import customtkinter as ctk
 import toml
 from dirigo.components.hardware import NotConfiguredError
 from dirigo.main import Dirigo
+from dirigo.plugins.processors import RollingAverageProcessor
 from dirigo.sw_interfaces import Acquisition, Display, Processor
 from platformdirs import user_config_dir
 
@@ -193,14 +194,15 @@ class ReferenceGUI(ctk.CTk):
         self.processor   = self.dirigo.make_processor("raster_frame", upstream=self.acquisition)
         self.averager    = self.dirigo.make_processor("rolling_average", upstream=self.processor)
         self.display     = self.dirigo.make_display_processor("frame", upstream=self.averager)
+        assert isinstance(self.averager, RollingAverageProcessor)
 
         # Connect Display(Worker) to GUI LiveViewer
         self.display.add_subscriber(self.viewer) # type: ignore
         self.viewer.configure_size(spec.pixels_per_line, spec.lines_per_frame)
 
         # Link workers to GUI control elements
-        self.display_control.link_averager_worker(self.averager) # type: ignore
-        self.display_control.link_display_worker(self.display)   # type: ignore
+        self.display_control.link_averager_worker(self.averager)
+        self.display_control.link_display_worker(self.display)
 
         if log_frames:        
             if self.writer_control.save_raw_checkbox.get():
