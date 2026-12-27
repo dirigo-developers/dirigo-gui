@@ -18,7 +18,7 @@ class AcquisitionControl(ctk.CTkFrame):
     BUTTON_HEIGHT = 34
     BUTTON_FONT_SIZE = 16
 
-    def __init__(self, parent, start_callback, stop_callback):
+    def __init__(self, parent, start_callback, stop_callback, show_stack_button: bool):
         super().__init__(parent)
         
         self._start_callback = start_callback
@@ -49,7 +49,7 @@ class AcquisitionControl(ctk.CTkFrame):
             command=lambda: self.start('capture')
         )
         self.series_button.grid(row=1, column=1, padx=5, pady=5)
-
+        
         self.stack_button = ctk.CTkButton(
             self, 
             text="STACK",
@@ -58,18 +58,8 @@ class AcquisitionControl(ctk.CTkFrame):
             height=self.BUTTON_HEIGHT,
             command=lambda: self.start('stack')
         )
-        self.stack_button.grid(row=2, column=0, padx=5, pady=5)
-
-        self.calibrate_button = ctk.CTkButton(
-            self, 
-            text="CALIB...",
-            font=ctk.CTkFont(size=self.BUTTON_FONT_SIZE, weight="bold"),
-            width=self.BUTTON_WIDTH,
-            height=self.BUTTON_HEIGHT,
-            command=lambda: self.start('calibrate')
-        )
-        self.calibrate_button.grid(row=2, column=1, padx=5, pady=5)
-
+        if show_stack_button:
+            self.stack_button.grid(row=2, column=0, padx=5, pady=5)
 
     def start(self, type: str):
         if type == 'preview':
@@ -135,10 +125,7 @@ class AcquisitionControl(ctk.CTkFrame):
 
     @property  
     def acquisition_running(self) -> bool:
-        if self._preview_running or self._series_running or self._stack_running:
-            return True 
-        else:
-            return False
+        return bool(self._preview_running or self._series_running or self._stack_running)
 
 
 class FrameSpecificationControl(ctk.CTkFrame):
@@ -363,7 +350,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
         # When changing the image array shape (ie resolution)
         try:
             self._shape_width = int(self.shape_width.get())
-        except:
+        except ValueError:
             self.shape_width.delete(0, ctk.END)
             self.shape_width.insert(0, str(self._shape_width))
             return
@@ -378,7 +365,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
         # When changing the image array shape (ie resolution)
         try:
             self._shape_height = int(self.shape_height.get())
-        except:
+        except ValueError:
             self.shape_height.delete(0, ctk.END)
             self.shape_height.insert(0, str(self._shape_height))
             return
@@ -549,7 +536,7 @@ class StackSpecificationControl(ctk.CTkFrame):
 
             widget.set_text_normal()
             self._sync()                             # push model to GUI
-        except Exception:
+        except ValueError:
             widget.set_text_red()       # set to red for failure
 
     def _sync(self) -> None:
@@ -630,5 +617,3 @@ class TimingIndicator(ctk.CTkFrame):
 
             self.line_rate.configure(text=str(line_rate))
             self.frame_rate.configure(text=str(line_rate/total_lines_per_frame))
-
-

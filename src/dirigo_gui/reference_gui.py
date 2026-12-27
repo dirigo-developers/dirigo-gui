@@ -31,7 +31,17 @@ class LeftPanel(ctk.CTkFrame):
         self._start_callback = start_callback
         self._stop_callback = stop_callback
 
-        self.acquisition_control = AcquisitionControl(self, self._start_callback, self._stop_callback)
+        try:
+            _ = controller.hw.preferred_z_motor
+            show_stack_button = True
+        except NotConfiguredError:
+            show_stack_button = False
+        self.acquisition_control = AcquisitionControl(
+            parent=self, 
+            start_callback=self._start_callback, 
+            stop_callback=self._stop_callback,
+            show_stack_button=show_stack_button,
+        )
         
         self.timing_indicator = TimingIndicator(self, controller.hw)
         self.frame_specification = FrameSpecificationControl(self, self.timing_indicator)
