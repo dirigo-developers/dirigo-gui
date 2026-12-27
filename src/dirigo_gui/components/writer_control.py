@@ -1,12 +1,10 @@
 from pathlib import Path
-
-import customtkinter as ctk
 from tkinter import filedialog
 
-from platformdirs import user_documents_path
-
+import customtkinter as ctk
+from CTkToolTip import CTkToolTip
+from dirigo import io
 from dirigo.sw_interfaces import Writer
-
 
 
 class WriterControl(ctk.CTkFrame):
@@ -14,7 +12,7 @@ class WriterControl(ctk.CTkFrame):
         super().__init__(parent)
 
         # Set default data save path
-        self.save_path = user_documents_path() / "Dirigo"
+        self.save_path: Path = io.data_path()
         self.frames_per_file = frames_per_file
 
         # Title Label
@@ -40,6 +38,10 @@ class WriterControl(ctk.CTkFrame):
         # Directory Selection
         self.directory_button = ctk.CTkButton(self, text="Path...", command=self.select_save_path, width=20)
         self.directory_button.grid(row=2, column=2, padx=5, pady=2)
+        self.directory_button_tooltip = CTkToolTip(
+            widget=self.directory_button,
+            message=str(self.save_path),
+        )
 
         # Save Raw Data
         save_raw_label = ctk.CTkLabel(self, text="Save Raw:", font=ctk.CTkFont(size=14, weight="bold"))
@@ -72,14 +74,14 @@ class WriterControl(ctk.CTkFrame):
                 self._frames_per_file_var.set(str(self.frames_per_file))
 
     def select_save_path(self):
-        self.save_path = filedialog.askdirectory(initialdir=self.save_path)
-        if self.save_path:
+        selected = filedialog.askdirectory(initialdir=self.save_path)
+        if selected:
+            self.save_path = Path(selected)
             print(f"Selected directory: {self.save_path}")
+            self.directory_button_tooltip.configure(str(self.save_path))
 
     def link_writer_worker(self, writer_worker: Writer):
         """Transfer writer GUI settings to the writer worker (thread)."""
-        writer_worker.save_path = Path(self.save_path)
+        writer_worker.save_path = self.save_path
         writer_worker.basename = self.basename_entry.get()
         writer_worker.frames_per_file = int(self._frames_per_file_entry.get())
-
-

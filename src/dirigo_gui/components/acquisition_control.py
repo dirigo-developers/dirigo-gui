@@ -142,10 +142,13 @@ class AcquisitionControl(ctk.CTkFrame):
 
 
 class FrameSpecificationControl(ctk.CTkFrame):
-    def __init__(self, parent, timing_indicator: 'TimingIndicator', spec_name = "default_spec"):
+    def __init__(self, parent, timing_indicator: 'TimingIndicator'):
         super().__init__(parent)
 
-        spec: FrameAcquisitionSpec = FrameAcquisition.get_specification(spec_name) # TODO, load from previous session
+        try:
+            spec = FrameAcquisition.get_specification("gui_spec")
+        except FileNotFoundError:
+            spec = FrameAcquisition.get_specification("default_spec")
 
         self._pixel_time = spec.pixel_time if hasattr(spec, 'pixel_time') else None # aka dwell time
         self._frame_width = spec.line_width

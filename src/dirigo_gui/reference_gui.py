@@ -4,6 +4,7 @@ from pathlib import Path
 
 import customtkinter as ctk
 import toml
+from dirigo import io
 from dirigo.components.hardware import NotConfiguredError
 from dirigo.main import Dirigo
 from dirigo.plugins.processors import RollingAverageProcessor
@@ -215,7 +216,7 @@ class ReferenceGUI(ctk.CTk):
                 if hasattr(self.acquisition.spec, '_saved_frames_per_step'):
                     self.averager.n_frame_average = self.acquisition.spec._saved_frames_per_step
                     self.averager._skip_n_frames = self.acquisition.spec._saved_frames_per_step - 1
-                self.writer = self.dirigo.make("writer", "tiff", upstream=self.averager)
+                self.writer = self.dirigo.make_writer("tiff", upstream=self.averager)
 
             if acq_name == 'raster_stack':
                 self.writer.mode = 'z-stack'
@@ -282,6 +283,7 @@ class ReferenceGUI(ctk.CTk):
         return super().destroy()
     
     def _save_gui_settings(self):
+        # save GUI properties
         config_dir = Path(user_config_dir("Dirigo-GUI", "Dirigo"))
         config_dir.mkdir(parents=True, exist_ok=True)
         
@@ -291,7 +293,6 @@ class ReferenceGUI(ctk.CTk):
         mode = "Dark" if self.right_panel.theme_switch.get() else "Light"
         settings["window_color_mode"] = mode
 
-        # Channel controls
         for channel_frame in self.display_control.channel_frames:
             channel_settings = {}
             channel_settings["enabled"] = channel_frame.enabled
@@ -301,11 +302,28 @@ class ReferenceGUI(ctk.CTk):
             
             settings[f"channel_{channel_frame.index}"] = channel_settings
 
-        # Other display settings
         settings["gamma"] = self.display_control.gamma.get()
 
         with open(config_dir / "settings.toml", "w") as file:
             toml.dump(settings, file)
+
+        # Save last configured spec
+        spec_path = io.config_path() / "acquisition" / "frame" / "gui_spec.toml"
+        spec_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(spec_path, mode="w", encoding="utf-8") as file:
+            spec = self.frame_specification.generate_spec()
+            spec_dict = {}
+            spec_dict["bidirectional_scanning"] = spec.bidirectional_scanning
+            spec_dict["line_width"] = spec.line_width
+            spec_dict["frame_height"] = spec.frame_height
+            spec_dict["pixel_size"] = spec.pixel_size
+            spec_dict["pixel_height"] = spec.pixel_height
+            spec_dict["line_duty_cycle"] = spec.line_duty_cycle
+            spec_dict["frames_per_acquisition"] = spec.frames_per_acquisition
+            spec_dict["digitizer_profile"] = spec.digitizer_profile
+            if spec.pixel_time:
+                spec_dict["pixel_time"] = spec.pixel_time
+            toml.dump(spec_dict, file)
 
 
 def main():
