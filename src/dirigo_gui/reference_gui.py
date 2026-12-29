@@ -26,13 +26,21 @@ from dirigo_gui.widgets.image_display import LiveViewer
 
 
 class LeftPanel(ctk.CTkFrame):
-    def __init__(self, parent, controller: Dirigo, start_callback, stop_callback):
+    def __init__(self, parent, diri: Dirigo, start_callback, stop_callback):
         super().__init__(parent, width=200, corner_radius=0)
         self._start_callback = start_callback
         self._stop_callback = stop_callback
 
         try:
-            _ = controller.hw.preferred_z_motor
+            digitizer = diri.hw.digitizer
+            digitizer.load_profile("default_profile")
+            sample_rate = digitizer.sample_clock.rate
+
+        except NotConfiguredError:
+            raise RuntimeError("Digitizer not configured")
+
+        try:
+            _ = diri.hw.preferred_z_motor
             show_stack_button = True
         except NotConfiguredError:
             show_stack_button = False
@@ -43,15 +51,15 @@ class LeftPanel(ctk.CTkFrame):
             show_stack_button=show_stack_button,
         )
         
-        self.timing_indicator = TimingIndicator(self, controller.hw)
-        self.frame_specification = FrameSpecificationControl(self, self.timing_indicator)
+        self.timing_indicator = TimingIndicator(self, diri.hw)
+        self.frame_specification = FrameSpecificationControl(self, self.timing_indicator, sample_rate)
         
         self.timing_indicator.update(self.frame_specification.generate_spec())
 
         self.acquisition_control.pack(pady=10, padx=10, fill="x")
         self.frame_specification.pack(pady=10, padx=10, fill="x")
         try: # Try to use a z-axis motor
-            z_scanner = controller.hw.preferred_z_motor # try access
+            z_scanner = diri.hw.preferred_z_motor # try access
             self.stack_specification = StackSpecificationControl(self, self.frame_specification)
             self.stack_specification.pack(pady=10, padx=10, fill="x")
         except NotConfiguredError:
@@ -62,7 +70,7 @@ class LeftPanel(ctk.CTkFrame):
         try: 
             self.stage_control = StageControl(
                 self, 
-                controller.hw.stages, 
+                diri.hw.stages, 
                 z_scanner,
             )
             self.stage_control.pack(side=ctk.BOTTOM, fill="x", padx=10, pady=5)
@@ -120,7 +128,7 @@ class ReferenceGUI(ctk.CTk):
     def _configure_ui(self):
         self.left_panel = LeftPanel(
             parent=self,
-            controller=self.dirigo,
+            diri=self.dirigo,
             start_callback=self.start_acquisition,
             stop_callback=self.stop_acquisition,
         )

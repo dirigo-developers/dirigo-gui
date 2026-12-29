@@ -129,8 +129,14 @@ class AcquisitionControl(ctk.CTkFrame):
 
 
 class FrameSpecificationControl(ctk.CTkFrame):
-    def __init__(self, parent, timing_indicator: 'TimingIndicator'):
+    def __init__(
+            self, 
+            parent, 
+            timing_indicator: 'TimingIndicator',
+            sample_rate: units.SampleRate,
+        ):
         super().__init__(parent)
+        self._sample_rate = sample_rate
 
         try:
             spec = FrameAcquisition.get_specification("gui_spec")
@@ -301,7 +307,10 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_pixel_time(self):
         try:
-            self._pixel_time = units.Time(self.pixel_time.get())
+            pixel_time = units.Time(self.pixel_time.get())
+            if pixel_time < (1 / self._sample_rate):
+                raise ValueError
+            self._pixel_time = pixel_time
         except ValueError:
             pass # probably something should happen instead
 
