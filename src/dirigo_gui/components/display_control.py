@@ -21,11 +21,8 @@ class ChannelFrame(ctk.CTkFrame):
         self._display_channel: DisplayChannel | None = None # A display channel object is linked to this later
         self._display_worker: FrameDisplay | None = None
 
-        # Slider limits -- set up a dummy acquisition/processor to return data range min/max 
-        acq = dirigo.make("acquisition", "raster_frame")
-        proc = dirigo.make("processor", "raster_frame", upstream=acq)
-        self.slider_min = proc.data_range.min
-        self.slider_max = proc.data_range.max
+        self.slider_min = -2**15
+        self.slider_max = 2**15 - 1
 
         # Enable/Disable Checkbox
         self.enabled_var = ctk.BooleanVar(value=True)
