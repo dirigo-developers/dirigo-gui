@@ -600,13 +600,9 @@ class TimingIndicator(ctk.CTkFrame):
     def update_indicator(self, spec: FrameAcquisitionSpec):
         """Receive a FrameAcquisitionSpec and update accordingly"""
         if spec.pixel_time:
-            fast_period_time = spec.pixel_time * round(spec.pixels_per_line / spec.line_duty_cycle)
-            line_rate = units.Frequency(1 / fast_period_time)
-            if spec.bidirectional_scanning:
-                line_rate *= 2
-            self.line_rate.configure(
-                text=str(line_rate)
-            )
+            line_time = spec.pixel_time * spec.pixels_per_line / spec.line_duty_cycle
+            line_rate = 1 / line_time
+            self.line_rate.configure(text=str(line_rate))
             self.frame_rate.configure(
                 text=str(line_rate / spec.lines_per_frame)
             )
