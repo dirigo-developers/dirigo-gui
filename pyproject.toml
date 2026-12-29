@@ -1,36 +1,24 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "dirigo-gui"
-version = "0.1.5"
+version = "0.2.0"
 description = "Dirigo reference GUI implementation"
 authors = [
     {name = "T. D. Weber", email = "tweber@mit.edu"}
 ]
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
-requires-python = ">=3.11"
-classifiers = [
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
-  "License :: OSI Approved :: MIT License",
-  "Operating System :: Microsoft :: Windows",
-  "Topic :: System :: Hardware"
-]
 dependencies = [
     "dirigo",
+    "pillow",
     "customtkinter",
-    "pillow"
+    "CTkToolTip",
 ]
 urls = {"Homepage" = "https://github.com/dirigo-developers/dirigo-gui"}
 
-
 [project.scripts]
 dirigo-gui = "dirigo_gui.reference_gui:main"
-
-[project.entry-points."dirigo_guis"]
-reference = "dirigo_gui:ReferenceGUI"
