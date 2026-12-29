@@ -46,7 +46,7 @@ class LeftPanel(ctk.CTkFrame):
         self.timing_indicator = TimingIndicator(self, controller.hw)
         self.frame_specification = FrameSpecificationControl(self, self.timing_indicator)
         
-        self.timing_indicator.update(self.frame_specification.generate_spec())
+        self.timing_indicator.update_indicator(self.frame_specification.generate_spec())
 
         self.acquisition_control.pack(pady=10, padx=10, fill="x")
         self.frame_specification.pack(pady=10, padx=10, fill="x")

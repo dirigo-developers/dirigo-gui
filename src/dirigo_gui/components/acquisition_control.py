@@ -297,7 +297,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
         self.update_array_shape()
 
     def update_bidi(self):
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_pixel_time(self):
         try:
@@ -308,7 +308,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
         self.pixel_time.delete(0, ctk.END)
         self.pixel_time.insert(0, str(self._pixel_time))
 
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_frame_height(self):
         try:
@@ -326,7 +326,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
             self.frame_width.insert(0, str(self._frame_height))
 
         self.update_array_shape()
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_frame_width(self):
         try:
@@ -344,7 +344,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
             self.frame_height.insert(0, str(self._frame_width))
 
         self.update_array_shape()
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_shape_width(self):
         # When changing the image array shape (ie resolution)
@@ -393,7 +393,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
             self.pixel_width.insert(0, str(self._pixel_height))
 
         self.update_array_shape()
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_pixel_width(self):
         try:
@@ -412,7 +412,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
             self.pixel_height.insert(0, str(self._pixel_width))
 
         self.update_array_shape()
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_frames_per_acquisition(self):
         new_frames = int(self.frames_per_acquisition.get())
@@ -425,7 +425,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
         self.frames_per_acquisition.delete(0, ctk.END)
         self.frames_per_acquisition.insert(0, str(self._frames_per_acquisition))
 
-        self._timing_indicator.update(self.generate_spec())
+        self._timing_indicator.update_indicator(self.generate_spec())
 
     def update_array_shape(self):
         self._shape_width = round(self._frame_width / self._pixel_width)
@@ -553,17 +553,18 @@ class StackSpecificationControl(ctk.CTkFrame):
     def generate_spec(self) -> StackAcquisitionSpec:
         f = self._frame_spec_control
         m = self._model                          # shorthand
+        z_range = units.PositionRange(m.lower, m.upper)
         return StackAcquisitionSpec(
-            bidirectional_scanning = (f.directions_var.get() == "Bidirectional"),
-            line_width             = f._frame_width,
-            frame_height           = f._frame_height,
-            pixel_time             = f._pixel_time,
-            pixel_size             = f._pixel_width,
-            pixel_height           = f._pixel_height,
-            line_duty_cycle        = f._line_duty_cycle,
-            lower_limit            = m.lower,
-            upper_limit            = m.upper,
-            depth_spacing          = m.spacing,
+            bidirectional_scanning=(f.directions_var.get() == "Bidirectional"),
+            line_width=f._frame_width,
+            frame_height=f._frame_height,
+            pixel_time=f._pixel_time,
+            pixel_size=f._pixel_width,
+            pixel_height=f._pixel_height,
+            line_duty_cycle=f._line_duty_cycle,
+            z_range=z_range,
+            depth_spacing=m.spacing,
+            # add z_direction
         )
     
 
@@ -587,7 +588,7 @@ class TimingIndicator(ctk.CTkFrame):
         self.frame_rate = ctk.CTkLabel(self, text="")
         self.frame_rate.grid(row=2, column=1, padx=5, sticky="w")
 
-    def update(self, spec: FrameAcquisitionSpec):
+    def update_indicator(self, spec: FrameAcquisitionSpec):
         """Receive a FrameAcquisitionSpec and update accordingly"""
         if spec.pixel_time:
             fast_period_time = spec.pixel_time * round(spec.pixels_per_line / spec.line_duty_cycle)
