@@ -1,6 +1,4 @@
 import customtkinter as ctk
-
-from dirigo import units
 from dirigo.hw_interfaces.beam_attenuator import BeamAttenuator
 
 
@@ -9,7 +7,7 @@ class PowerFrame(ctk.CTkFrame):
         super().__init__(parent, fg_color="transparent")
 
         if not isinstance(beam_attenuator, BeamAttenuator):
-            raise ValueError("PowerFrame must be initialized with a BeamAttenuator object")
+            raise TypeError("PowerFrame must be initialized with a BeamAttenuator object")
         self._beam_attenuator = beam_attenuator
 
         # Make laser power slider

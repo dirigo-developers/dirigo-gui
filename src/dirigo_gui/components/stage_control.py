@@ -1,15 +1,12 @@
 import customtkinter as ctk
+from dirigo.hw_interfaces.stage import LinearStage, MultiAxisStage
+from dirigo.quantity import Length, Velocity
 
-from dirigo import units
-from dirigo.hw_interfaces.stage import MultiAxisStage, LinearStage
-from dirigo_gui.components.common import LabeledDisplay
+XY_VELOCITY_DEFAULT = Velocity("2 mm/s") # TODO set these somewhere else
+Z_VELOCITY_DEFAULT = Velocity("0.03 mm/s")
 
-
-XY_VELOCITY_DEFAULT = units.Velocity("2 mm/s") # TODO set these somewhere else
-Z_VELOCITY_DEFAULT = units.Velocity("0.03 mm/s")
-
-XY_STEP_DEFAULT = units.Position("100 μm")
-Z_STEP_DEFAULT  = units.Position("10 μm")
+XY_STEP_DEFAULT = Length("100 μm")
+Z_STEP_DEFAULT  = Length("10 μm")
 
 
 class LabeledEntry(ctk.CTkFrame):
@@ -293,41 +290,41 @@ class StageControl(ctk.CTkFrame):
         self.after(self.POLLING_INTERVAL_MS, self.poll_stage)
 
     # ---------------- Parsing helpers ----------------
-    def _xy_velocity(self) -> units.Velocity:
+    def _xy_velocity(self) -> Velocity:
         s = self.xy_vel_entry.get()
         try:
-            return units.Velocity(s)
+            return Velocity(s)
         except Exception:
             return XY_VELOCITY_DEFAULT
 
-    def _z_velocity(self) -> units.Velocity:
+    def _z_velocity(self) -> Velocity:
         if not self._z_motor:
             return Z_VELOCITY_DEFAULT
         s = self.z_vel_entry.get()
         try:
-            return units.Velocity(s)
+            return Velocity(s)
         except Exception:
             return Z_VELOCITY_DEFAULT
 
-    def _xy_step(self) -> units.Position:
+    def _xy_step(self) -> Length:
         s = self.xy_step_entry.get()
         try:
-            return units.Position(s)
+            return Length(s)
         except Exception:
             return XY_STEP_DEFAULT
 
-    def _z_step(self) -> units.Position:
+    def _z_step(self) -> Length:
         if not self._z_motor:
             return Z_STEP_DEFAULT
         s = self.z_step_entry.get()
         try:
-            return units.Position(s)
+            return Length(s)
         except Exception:
             return Z_STEP_DEFAULT
 
     # ---------------- Motion primitives ----------------
 
-    def _move_relative(self, axis_obj: LinearStage, delta: units.Position) -> None:
+    def _move_relative(self, axis_obj: LinearStage, delta: Length) -> None:
         new_pos = axis_obj.position + delta
         axis_obj.move_to(new_pos)
 
@@ -388,13 +385,13 @@ class StageControl(ctk.CTkFrame):
 
     def _goto_x(self, s: str) -> None:
         try:
-            self._stage.x.move_to(units.Position(s))
+            self._stage.x.move_to(Length(s))
         except Exception:
             pass  # optionally show validation feedback
 
     def _goto_y(self, s: str) -> None:
         try:
-            self._stage.y.move_to(units.Position(s))
+            self._stage.y.move_to(Length(s))
         except Exception:
             pass
 
@@ -402,7 +399,7 @@ class StageControl(ctk.CTkFrame):
         if not self._z_motor:
             return
         try:
-            self._z_motor.move_to(units.Position(s))
+            self._z_motor.move_to(Length(s))
         except Exception:
             pass
 

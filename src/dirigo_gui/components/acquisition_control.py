@@ -2,13 +2,13 @@ from dataclasses import dataclass
 
 import customtkinter as ctk
 import numpy as np
-from dirigo import units
 from dirigo.components.hardware import Hardware
 from dirigo.plugins.acquisitions import (
     FrameAcquisition,
     FrameAcquisitionSpec,
     StackAcquisitionSpec,
 )
+from dirigo.quantity import Length, SampleRate, Time
 
 from dirigo_gui.components.common import LabeledEntry
 
@@ -133,7 +133,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
             self, 
             parent, 
             timing_indicator: 'TimingIndicator',
-            sample_rate: units.SampleRate,
+            sample_rate: SampleRate,
         ):
         super().__init__(parent)
         self._sample_rate = sample_rate
@@ -307,7 +307,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_pixel_time(self):
         try:
-            pixel_time = units.Time(self.pixel_time.get())
+            pixel_time = Time(self.pixel_time.get())
             if pixel_time < (1 / self._sample_rate):
                 raise ValueError
             self._pixel_time = pixel_time
@@ -321,7 +321,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_frame_height(self):
         try:
-            self._frame_height = units.Position(self.frame_height.get())
+            self._frame_height = Length(self.frame_height.get())
         except ValueError:
             pass # probably something should happen instead
 
@@ -339,7 +339,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_frame_width(self):
         try:
-            self._frame_width = units.Position(self.frame_width.get())
+            self._frame_width = Length(self.frame_width.get())
         except ValueError:
             pass # probably something should happen instead
 
@@ -387,7 +387,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_pixel_height(self):
         try:
-            self._pixel_height = units.Position(self.pixel_height.get())
+            self._pixel_height = Length(self.pixel_height.get())
         except ValueError:
             pass # probably something should happen instead
         
@@ -406,7 +406,7 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
     def update_pixel_width(self):
         try:
-            self._pixel_width = units.Position(self.pixel_width.get())
+            self._pixel_width = Length(self.pixel_width.get())
         except ValueError:
             pass # probably something should happen instead
         
@@ -459,13 +459,13 @@ class FrameSpecificationControl(ctk.CTkFrame):
 
 @dataclass
 class _StackSpecModel:
-    lower: units.Position
-    upper: units.Position
-    spacing: units.Position
+    lower: Length
+    upper: Length
+    spacing: Length
     depths: int
 
     @property
-    def range(self) -> units.Position:
+    def range(self) -> Length:
         return self.upper - self.lower
 
     def recompute_depths(self) -> None:
@@ -494,9 +494,9 @@ class StackSpecificationControl(ctk.CTkFrame):
 
         # Initialize model (TODO, grab defaults from spec toml)
         self._model = _StackSpecModel(
-            lower   = units.Position("-200 um"),
-            upper   = units.Position("100 um"),
-            spacing = units.Position("25 um"),
+            lower   = Length("-200 um"),
+            upper   = Length("100 um"),
+            spacing = Length("25 um"),
             depths  = 1, # will be overwritten 
         )
         self._model.recompute_depths()
@@ -536,7 +536,7 @@ class StackSpecificationControl(ctk.CTkFrame):
                 # editing depths => recompute spacing
                 self._model.recompute_spacing()
             else:                                    # lower | upper | spacing
-                value = units.Position(raw)
+                value = Length(raw)
                 setattr(self._model, field, value)
                 if field in ("lower", "upper"):
                     self._model.recompute_depths()
@@ -562,7 +562,7 @@ class StackSpecificationControl(ctk.CTkFrame):
     def generate_spec(self) -> StackAcquisitionSpec:
         f = self._frame_spec_control
         m = self._model                          # shorthand
-        z_range = units.PositionRange(m.lower, m.upper)
+        z_range = LengthRange(m.lower, m.upper)
         return StackAcquisitionSpec(
             bidirectional_scanning=(f.directions_var.get() == "Bidirectional"),
             line_width=f._frame_width,

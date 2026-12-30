@@ -1,8 +1,6 @@
 import customtkinter as ctk
-
-from dirigo import units
 from dirigo.hw_interfaces.detector import Detector, DetectorSet
-
+from dirigo.quantity import Voltage, VoltageRange
 
 
 class DetectorFrame(ctk.CTkFrame):
@@ -73,10 +71,10 @@ class DetectorFrame(ctk.CTkFrame):
         """Update the gain entry box and display_min property."""
         if self.entry is None:
             raise RuntimeError("Entry not initialized")
-        if isinstance(self._detector.gain_range, units.VoltageRange):
+        if isinstance(self._detector.gain_range, VoltageRange):
             self.entry.delete(0, ctk.END)
-            self.entry.insert(0, str(units.Voltage(value)))
-            self._detector.gain = units.Voltage(value)
+            self.entry.insert(0, str(Voltage(value)))
+            self._detector.gain = Voltage(value)
         else:
             self.entry.delete(0, ctk.END)
             self.entry.insert(0, str(int(value)))
