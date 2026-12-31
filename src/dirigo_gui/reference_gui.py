@@ -330,19 +330,18 @@ class ReferenceGUI(ctk.CTk):
         spec_path.parent.mkdir(parents=True, exist_ok=True)
         with open(spec_path, mode="w", encoding="utf-8") as file:
             spec = self.frame_specification.generate_spec()
-            spec_dict = {}
-            spec_dict["bidirectional_scanning"] = spec.bidirectional_scanning
-            spec_dict["line_width"] = spec.line_width
-            spec_dict["frame_height"] = spec.frame_height
-            spec_dict["pixel_size"] = spec.pixel_size
-            spec_dict["pixel_height"] = spec.pixel_height
-            spec_dict["line_duty_cycle"] = spec.line_duty_cycle
-            spec_dict["frames_per_acquisition"] = spec.frames_per_acquisition
-            spec_dict["digitizer_profile"] = spec.digitizer_profile
-            if spec.pixel_time:
-                spec_dict["pixel_time"] = spec.pixel_time
+            to_skip = [
+                "pixel_height", 
+                "trigger_delay", 
+                "record_length", 
+                "buffers_per_acquisition", 
+                "buffers_allocated", 
+                "lines_per_buffer"
+            ]
+            if spec.pixel_time is None:
+                to_skip.append("pixel_time")
+            spec_dict = spec.to_dict(skip=to_skip)
             toml.dump(spec_dict, file)
-
 
 def main():
     dirigo = Dirigo()
